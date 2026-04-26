@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flights — Search cheap flights</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Google Sans', Roboto, Arial, sans-serif;
+      background: #f8f9fa;
+      color: #202124;
+      min-height: 100vh;
+    }
+
+    /* ── NAV ── */
+    nav {
+      background: #1a73e8;
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 1px 3px rgba(0,0,0,.2);
+    }
+    .nav-logo {
+      font-size: 22px;
+      font-weight: 500;
+      color: #fff;
+      letter-spacing: -.3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-logo span.plane { font-size: 20px; }
+    .nav-links { display: flex; gap: 4px; }
+    .nav-links a {
+      color: rgba(255,255,255,.85);
+      text-decoration: none;
+      font-size: 14px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      transition: background .15s;
+    }
+    .nav-links a:hover { background: rgba(255,255,255,.15); }
+    .nav-links a.active { background: rgba(255,255,255,.2); color: #fff; }
+
+    /* ── HERO ── */
+    .hero {
+      background: linear-gradient(160deg, #0d47a1 0%, #1565c0 45%, #1976d2 100%);
+      padding: 56px 24px 120px;
+      text-align: center;
+    }
+    .hero h1 {
+      font-size: 56px;
+      font-weight: 400;
+      color: #fff;
+      letter-spacing: -1px;
+      margin-bottom: 8px;
+    }
+    .hero p {
+      font-size: 18px;
+      color: rgba(255,255,255,.75);
+    }
+
+    /* ── SEARCH CARD ── */
+    .search-wrapper {
+      max-width: 900px;
+      margin: -72px auto 32px;
+      padding: 0 16px;
+      position: relative;
+      z-index: 10;
+    }
+    .search-card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.18);
+      padding: 24px 28px 28px;
+    }
+
+    /* trip type + cabin */
+    .trip-options {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid #dadce0;
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 13px;
+      cursor: pointer;
+      background: #fff;
+      transition: background .15s, border-color .15s;
+      color: #3c4043;
+    }
+    .chip:hover { background: #f1f3f4; }
+    .chip.active { background: #e8f0fe; border-color: #1a73e8; color: #1a73e8; }
+    select.chip { appearance: none; padding-right: 28px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235f6368' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
+
+    /* route row */
+    .route-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .field-group {
+      flex: 1;
+      position: relative;
+    }
+    .field-group label {
+      position: absolute;
+      top: 10px;
+      left: 14px;
+      font-size: 11px;
+      color: #70757a;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .field-group select,
+    .field-group input {
+      width: 100%;
+      height: 64px;
+      padding: 24px 14px 8px;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      font-size: 15px;
+      color: #202124;
+      background: #fff;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      appearance: none;
+    }
+    .field-group select:focus,
+    .field-group input:focus {
+      border-color: #1a73e8;
+      box-shadow: 0 0 0 2px rgba(26,115,232,.2);
+    }
+
+    .swap-btn {
+      width: 40px;
+      height: 64px;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      background: #fff;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .15s;
+      flex-shrink: 0;
+    }
+    .swap-btn:hover { background: #f1f3f4; }
+
+    /* dates + passengers row */
+    .details-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .details-row .field-group { flex: 1; min-width: 140px; }
+
+    /* search button */
+    .search-btn-wrap { text-align: center; }
+    .search-btn {
+      background: #1a73e8;
+      color: #fff;
+      border: none;
+      border-radius: 24px;
+      padding: 14px 48px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background .15s, box-shadow .15s;
+      box-shadow: 0 2px 6px rgba(26,115,232,.35);
+    }
+    .search-btn:hover { background: #1557b0; box-shadow: 0 4px 12px rgba(26,115,232,.45); }
+    .search-btn:active { background: #0d47a1; }
+
+    /* ── RESULTS ── */
+    .results-wrapper {
+      max-width: 900px;
+      margin: 0 auto 48px;
+      padding: 0 16px;
+    }
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .results-count { font-size: 14px; color: #5f6368; }
+
+    /* sort tabs */
+    .sort-tabs {
+      display: flex;
+      gap: 4px;
+      background: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 24px;
+      padding: 4px;
+    }
+    .sort-tab {
+      padding: 8px 20px;
+      border-radius: 20px;
+      border: none;
+      background: none;
+      font-size: 14px;
+      cursor: pointer;
+      color: #3c4043;
+      transition: background .15s;
+      font-family: inherit;
+    }
+    .sort-tab:hover { background: #f1f3f4; }
+    .sort-tab.active { background: #e8f0fe; color: #1a73e8; font-weight: 500; }
+
+    /* price insight bar */
+    .price-insight {
+      background: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      color: #3c4043;
+    }
+    .price-insight .insight-icon { font-size: 18px; }
+    .price-insight strong { color: #202124; }
+
+    /* flight card */
+    .flight-card,
+    .hotel-card {
+      background: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      transition: box-shadow .2s, border-color .2s;
+      cursor: pointer;
+      position: relative;
+    }
+    .flight-card:hover,
+    .hotel-card:hover {
+      border-color: #1a73e8;
+      box-shadow: 0 2px 12px rgba(0,0,0,.12);
+    }
+
+    /* airline logo */
+    .airline-logo,
+    .hotel-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      flex-shrink: 0;
+      letter-spacing: -.5px;
+    }
+
+    /* flight info */
+    .flight-info { flex: 1; min-width: 0; }
+    .flight-main {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .times {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .time-block { text-align: center; }
+    .time {
+      font-size: 20px;
+      font-weight: 500;
+      line-height: 1;
+    }
+    .time-code {
+      font-size: 11px;
+      color: #70757a;
+      margin-top: 2px;
+    }
+    .time-arrow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      flex: 1;
+      min-width: 80px;
+    }
+    .duration-label {
+      font-size: 12px;
+      color: #70757a;
+    }
+    .arrow-line {
+      width: 100%;
+      height: 1px;
+      background: #dadce0;
+      position: relative;
+    }
+    .arrow-line::after {
+      content: '';
+      position: absolute;
+      right: -1px;
+      top: -4px;
+      border: 4px solid transparent;
+      border-left: 6px solid #dadce0;
+    }
+
+    .flight-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .flight-number {
+      font-size: 12px;
+      color: #70757a;
+    }
+    .stops-badge {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-weight: 500;
+    }
+    .stops-badge.nonstop { background: #e6f4ea; color: #137333; }
+    .stops-badge.one-stop { background: #f1f3f4; color: #5f6368; }
+    .stops-badge.two-stop { background: #fce8e6; color: #c5221f; }
+    .layover-info { font-size: 12px; color: #70757a; }
+    .co2 { font-size: 12px; color: #70757a; }
+
+    .hotel-info { flex: 1; min-width: 0; }
+    .hotel-name {
+      font-size: 18px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+    .hotel-location {
+      font-size: 13px;
+      color: #5f6368;
+      margin-bottom: 8px;
+    }
+    .hotel-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: #5f6368;
+    }
+    .rating-badge {
+      background: #e6f4ea;
+      color: #137333;
+      padding: 3px 9px;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+    .class-badge {
+      background: #e8f0fe;
+      color: #1a73e8;
+      padding: 3px 9px;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+    .amenities {
+      margin-top: 10px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .amenity {
+      border: 1px solid #dadce0;
+      border-radius: 12px;
+      padding: 3px 8px;
+      font-size: 11px;
+      color: #3c4043;
+      background: #fff;
+    }
+
+    /* badges */
+    .badges { display: flex; gap: 4px; margin-bottom: 6px; }
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+    .badge.Best { background: #e8f0fe; color: #1a73e8; }
+    .badge.Cheapest { background: #e6f4ea; color: #137333; }
+    .badge.Fastest { background: #fce8e6; color: #c5221f; }
+
+    /* price */
+    .price-block {
+      text-align: right;
+      flex-shrink: 0;
+      min-width: 100px;
+    }
+    .price-amount {
+      font-size: 22px;
+      font-weight: 500;
+      color: #202124;
+    }
+    .price-per { font-size: 12px; color: #70757a; }
+    .select-btn {
+      margin-top: 10px;
+      background: #1a73e8;
+      color: #fff;
+      border: none;
+      border-radius: 20px;
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background .15s;
+    }
+    .select-btn:hover { background: #1557b0; }
+
+    /* loading + empty */
+    .loading {
+      text-align: center;
+      padding: 48px 0;
+      color: #5f6368;
+    }
+    .spinner {
+      width: 36px; height: 36px;
+      border: 3px solid #dadce0;
+      border-top-color: #1a73e8;
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .empty-state {
+      text-align: center;
+      padding: 64px 0;
+      color: #70757a;
+    }
+    .empty-state .big-icon { font-size: 64px; margin-bottom: 16px; }
+    .empty-state h3 { font-size: 22px; font-weight: 400; margin-bottom: 8px; color: #3c4043; }
+
+    .error-msg {
+      background: #fce8e6;
+      border: 1px solid #f28b82;
+      border-radius: 8px;
+      padding: 14px 18px;
+      color: #c5221f;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+
+    .package-card {
+      background: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.08);
+    }
+    .package-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 18px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .package-title {
+      font-size: 22px;
+      font-weight: 500;
+      margin-bottom: 5px;
+    }
+    .package-subtitle {
+      font-size: 13px;
+      color: #5f6368;
+    }
+    .discount-badge {
+      background: #e6f4ea;
+      color: #137333;
+      border-radius: 16px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .itinerary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .itinerary-item {
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      padding: 14px;
+      background: #f8f9fa;
+    }
+    .itinerary-label {
+      font-size: 11px;
+      color: #70757a;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .itinerary-main {
+      font-size: 15px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+    .itinerary-detail {
+      font-size: 12px;
+      color: #5f6368;
+      line-height: 1.4;
+    }
+    .package-pricing {
+      border-top: 1px solid #dadce0;
+      padding-top: 16px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 28px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+    .price-line {
+      font-size: 13px;
+      color: #5f6368;
+      text-align: right;
+    }
+    .price-line strong {
+      display: block;
+      color: #202124;
+      font-size: 16px;
+      margin-top: 3px;
+    }
+    .package-total {
+      text-align: right;
+    }
+    .package-total span {
+      display: block;
+      font-size: 12px;
+      color: #137333;
+      font-weight: 600;
+    }
+    .package-total strong {
+      display: block;
+      font-size: 28px;
+      color: #202124;
+      font-weight: 500;
+    }
+
+    @media (max-width: 640px) {
+      .hero h1 { font-size: 36px; }
+      .route-row { flex-direction: column; }
+      .swap-btn { width: 100%; height: 40px; }
+      .flight-card, .hotel-card { flex-wrap: wrap; }
+      .price-block { width: 100%; text-align: left; display: flex; align-items: center; gap: 16px; }
+      .itinerary-grid { grid-template-columns: 1fr; }
+      .package-pricing { justify-content: flex-start; }
+      .price-line, .package-total { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo"><span class="plane">✈</span> Flights</div>
+  <div class="nav-links">
+    <a href="#" class="active" id="nav-flights" onclick="setMode('flights'); return false;">Flights</a>
+    <a href="#" id="nav-hotels" onclick="setMode('hotels'); return false;">Hotels</a>
+    <a href="#" id="nav-packages" onclick="setMode('packages'); return false;">Packages</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <h1 id="hero-title">Flights</h1>
+  <p id="hero-subtitle">Search hundreds of sites at once</p>
+</div>
+
+<!-- SEARCH CARD -->
+<div class="search-wrapper" id="flight-search-wrapper">
+  <div class="search-card">
+    <!-- Trip type + cabin -->
+    <div class="trip-options">
+      <button class="chip active" id="btn-roundtrip" onclick="setTripType('round')">⇄ Round trip</button>
+      <button class="chip" id="btn-oneway" onclick="setTripType('one')">→ One way</button>
+      <select class="chip" id="stops-select" onchange="renderFlights()">
+        <option value="0">Nonstop only</option>
+        <option value="1">1 stop or fewer</option>
+        <option value="2">2 stops or fewer</option>
+      </select>
+      <select class="chip" id="cabin-select">
+        <option value="economy">Economy</option>
+        <option value="premium_economy">Premium Economy</option>
+        <option value="business">Business</option>
+        <option value="first">First class</option>
+      </select>
+    </div>
+
+    <!-- Route -->
+    <div class="route-row">
+      <div class="field-group" style="flex:2">
+        <label>Where from?</label>
+        <select id="origin">
+          {% for code, name in airports %}
+          <option value="{{ code }}" {% if code == default_airport %}selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <button class="swap-btn" onclick="swapAirports()" title="Swap airports">⇄</button>
+
+      <div class="field-group" style="flex:2">
+        <label>Where to?</label>
+        <select id="destination">
+          {% for code, name in airports %}
+          <option value="{{ code }}" {% if code == 'LAX' %}selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <!-- Dates + passengers -->
+    <div class="details-row">
+      <div class="field-group">
+        <label>Departure</label>
+        <input type="date" id="departure-date" onchange="onDepartureDateChange()" />
+      </div>
+      <div class="field-group" id="return-wrap">
+        <label>Return</label>
+        <input type="date" id="return-date" />
+      </div>
+      <div class="field-group" style="flex:0 0 110px">
+        <label>Passengers</label>
+        <input type="number" id="passengers" min="1" max="9" value="1" />
+      </div>
+    </div>
+
+    <div class="search-btn-wrap">
+      <button class="search-btn" onclick="doSearch()">
+        <span>🔍</span> Search
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="search-wrapper" id="hotel-search-wrapper" style="display:none">
+  <div class="search-card">
+    <div class="trip-options">
+      <select class="chip" id="hotel-class-select">
+        <option value="budget">Budget</option>
+        <option value="standard" selected>Standard</option>
+        <option value="upscale">Upscale</option>
+        <option value="luxury">Luxury</option>
+      </select>
+    </div>
+
+    <div class="route-row">
+      <div class="field-group" style="flex:2">
+        <label>Where to?</label>
+        <select id="hotel-city">
+          {% for city, name in cities %}
+          <option value="{{ city }}" {% if city == default_city %}selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="details-row">
+      <div class="field-group">
+        <label>Check-in</label>
+        <input type="date" id="check-in-date" onchange="onCheckInDateChange()" />
+      </div>
+      <div class="field-group">
+        <label>Check-out</label>
+        <input type="date" id="check-out-date" />
+      </div>
+      <div class="field-group" style="flex:0 0 110px">
+        <label>Guests</label>
+        <input type="number" id="hotel-guests" min="1" max="9" value="2" />
+      </div>
+      <div class="field-group" style="flex:0 0 110px">
+        <label>Rooms</label>
+        <input type="number" id="hotel-rooms" min="1" max="5" value="1" />
+      </div>
+    </div>
+
+    <div class="search-btn-wrap">
+      <button class="search-btn" onclick="doHotelSearch()">
+        <span>🔍</span> Search hotels
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div class="results-wrapper" id="results-wrapper" style="display:none">
+  <div class="results-header">
+    <div class="results-count" id="results-count"></div>
+    <div class="sort-tabs">
+      <button class="sort-tab" id="tab-best" onclick="sortFlights('best')">Best</button>
+      <button class="sort-tab active" id="tab-cheapest" onclick="sortFlights('cheapest')">Cheapest</button>
+      <button class="sort-tab" id="tab-fastest" onclick="sortFlights('fastest')">Fastest</button>
+    </div>
+  </div>
+
+  <div class="price-insight" id="price-insight" style="display:none">
+    <span class="insight-icon">💡</span>
+    <span id="insight-text"></span>
+  </div>
+
+  <div id="error-container"></div>
+  <div id="flights-container"></div>
+</div>
+
+<div class="results-wrapper" id="hotel-results-wrapper" style="display:none">
+  <div class="results-header">
+    <div class="results-count" id="hotel-results-count"></div>
+    <div class="sort-tabs">
+      <button class="sort-tab active" id="hotel-tab-best" onclick="sortHotels('best')">Best</button>
+      <button class="sort-tab" id="hotel-tab-cheapest" onclick="sortHotels('cheapest')">Cheapest</button>
+      <button class="sort-tab" id="hotel-tab-rating" onclick="sortHotels('rating')">Rating</button>
+    </div>
+  </div>
+
+  <div class="price-insight" id="hotel-price-insight" style="display:none">
+    <span class="insight-icon">💡</span>
+    <span id="hotel-insight-text"></span>
+  </div>
+
+  <div id="hotel-error-container"></div>
+  <div id="hotels-container"></div>
+</div>
+
+<div class="results-wrapper" id="package-results-wrapper" style="display:none">
+  <div class="results-header">
+    <div class="results-count" id="package-results-count">Package incentive</div>
+  </div>
+  <div id="package-container"></div>
+</div>
+
+<!-- Loading / empty states inside results-wrapper -->
+<div id="loading-state" style="display:none">
+  <div class="loading">
+    <div class="spinner"></div>
+    <div>Searching hundreds of flights…</div>
+  </div>
+</div>
+
+<div id="empty-state" style="display:none">
+  <div class="empty-state">
+    <div class="big-icon">✈️</div>
+    <h3>Start planning your trip</h3>
+    <p>Choose your origin, destination, and travel dates above.</p>
+  </div>
+</div>
+
+<script>
+  let allFlights = [];
+  let allHotels = [];
+  let selectedFlight = null;
+  let selectedHotel = null;
+  let selectedPackage = null;
+  let currentSort = 'cheapest';
+  let currentHotelSort = 'best';
+  let tripType = 'round';
+  let currentMode = 'flights';
+  const hotelCityByAirport = {{ hotel_city_by_airport | tojson }};
+
+  const today = new Date();
+  const todayStr = today.toISOString().split('T')[0];
+  const retDate = new Date(today); retDate.setDate(today.getDate() + 7);
+  const retDateStr = retDate.toISOString().split('T')[0];
+
+  const depInput = document.getElementById('departure-date');
+  const retInput = document.getElementById('return-date');
+  const checkInInput = document.getElementById('check-in-date');
+  const checkOutInput = document.getElementById('check-out-date');
+
+  depInput.min = todayStr;
+  depInput.value = todayStr;
+  retInput.min = todayStr;
+  retInput.value = retDateStr;
+  checkInInput.min = todayStr;
+  checkInInput.value = todayStr;
+  checkOutInput.min = todayStr;
+  checkOutInput.value = retDateStr;
+
+  function onDepartureDateChange() {
+    const depVal = depInput.value;
+    retInput.min = depVal;
+    if (retInput.value < depVal) retInput.value = depVal;
+  }
+
+  function onCheckInDateChange() {
+    const checkInVal = checkInInput.value;
+    checkOutInput.min = checkInVal;
+    if (checkOutInput.value <= checkInVal) {
+      const next = new Date(checkInVal);
+      next.setDate(next.getDate() + 1);
+      checkOutInput.value = next.toISOString().split('T')[0];
+    }
+  }
+
+  document.getElementById('empty-state').style.display = 'block';
+
+  function setMode(mode) {
+    currentMode = mode;
+    const isHotels = mode === 'hotels';
+    const isPackages = mode === 'packages';
+    document.getElementById('nav-flights').classList.toggle('active', mode === 'flights');
+    document.getElementById('nav-hotels').classList.toggle('active', isHotels);
+    document.getElementById('nav-packages').classList.toggle('active', isPackages);
+    document.getElementById('hero-title').textContent = isPackages ? 'Packages' : (isHotels ? 'Hotels' : 'Flights');
+    document.getElementById('hero-subtitle').textContent = isPackages ? 'Spend More and Save More with Packages !!' : (isHotels ? 'Compare stays for your trip' : 'Search hundreds of sites at once');
+    document.getElementById('flight-search-wrapper').style.display = mode === 'flights' ? 'block' : 'none';
+    document.getElementById('hotel-search-wrapper').style.display = isHotels ? 'block' : 'none';
+    document.getElementById('results-wrapper').style.display = mode === 'flights' && allFlights.length ? 'block' : 'none';
+    document.getElementById('hotel-results-wrapper').style.display = isHotels && allHotels.length ? 'block' : 'none';
+    document.getElementById('package-results-wrapper').style.display = isPackages ? 'block' : 'none';
+    document.getElementById('empty-state').style.display =
+      (mode === 'flights' && !allFlights.length) || (isHotels && !allHotels.length) ? 'block' : 'none';
+    document.getElementById('loading-state').style.display = 'none';
+    if (isPackages) renderPackage();
+  }
+
+  function setTripType(type) {
+    tripType = type;
+    document.getElementById('btn-roundtrip').classList.toggle('active', type === 'round');
+    document.getElementById('btn-oneway').classList.toggle('active', type === 'one');
+    const wrap = document.getElementById('return-wrap');
+    wrap.style.display = type === 'round' ? '' : 'none';
+  }
+
+  function swapAirports() {
+    const o = document.getElementById('origin');
+    const d = document.getElementById('destination');
+    const tmp = o.value;
+    o.value = d.value;
+    d.value = tmp;
+  }
+
+  function sortFlights(mode) {
+    currentSort = mode;
+    ['best','cheapest','fastest'].forEach(m => {
+      document.getElementById('tab-' + m).classList.toggle('active', m === mode);
+    });
+    renderFlights();
+  }
+
+  function getSorted() {
+    const maxStops = parseInt(document.getElementById('stops-select').value);
+    const flights = allFlights.filter(f => f.stops <= maxStops);
+    if (currentSort === 'cheapest') return flights.sort((a,b) => a.price - b.price);
+    if (currentSort === 'fastest') return flights.sort((a,b) => a.duration_minutes - b.duration_minutes);
+    // best = balance of price + duration (normalized)
+    const maxP = Math.max(...flights.map(f => f.price));
+    const maxD = Math.max(...flights.map(f => f.duration_minutes));
+    return flights.sort((a,b) => {
+      const scoreA = (a.price/maxP)*0.55 + (a.duration_minutes/maxD)*0.45;
+      const scoreB = (b.price/maxP)*0.55 + (b.duration_minutes/maxD)*0.45;
+      return scoreA - scoreB;
+    });
+  }
+
+  function fmtPrice(p) {
+    return '$' + p.toLocaleString('en-US');
+  }
+
+  function sortHotels(mode) {
+    currentHotelSort = mode;
+    ['best','cheapest','rating'].forEach(m => {
+      document.getElementById('hotel-tab-' + m).classList.toggle('active', m === mode);
+    });
+    renderHotels();
+  }
+
+  function getSortedHotels() {
+    const hotels = [...allHotels];
+    if (currentHotelSort === 'cheapest') return hotels.sort((a,b) => a.nightly_rate - b.nightly_rate);
+    if (currentHotelSort === 'rating') return hotels.sort((a,b) => b.rating - a.rating);
+    const maxRate = Math.max(...hotels.map(h => h.nightly_rate));
+    return hotels.sort((a,b) => {
+      const scoreA = (a.nightly_rate / maxRate) * 0.55 - (a.rating / 5) * 0.45;
+      const scoreB = (b.nightly_rate / maxRate) * 0.55 - (b.rating / 5) * 0.45;
+      return scoreA - scoreB;
+    });
+  }
+
+  function renderHotels() {
+    const container = document.getElementById('hotels-container');
+    const sorted = getSortedHotels();
+    container.innerHTML = sorted.map(h => `
+      <div class="hotel-card" onclick="selectHotel(${h.id})">
+        ${h.badges.length ? `<div class="badges" style="position:absolute;top:10px;right:16px">${h.badges.map(b => `<span class="badge ${b.replace(' ', '-')}">${b}</span>`).join('')}</div>` : ''}
+        <div class="hotel-logo" style="background:${h.chain_color}">${h.chain.slice(0,2).toUpperCase()}</div>
+        <div class="hotel-info">
+          <div class="hotel-name">${h.name}</div>
+          <div class="hotel-location">${h.neighborhood} · ${h.city}</div>
+          <div class="hotel-meta">
+            <span class="rating-badge">${h.rating.toFixed(1)} rating</span>
+            <span class="class-badge">${h.stars} star ${h.hotel_class}</span>
+            <span>${h.reviews.toLocaleString('en-US')} reviews</span>
+          </div>
+          <div class="amenities">
+            ${h.amenities.slice(0, 5).map(a => `<span class="amenity">${a}</span>`).join('')}
+          </div>
+        </div>
+        <div class="price-block">
+          <div class="price-amount">${fmtPrice(h.nightly_rate)}</div>
+          <div class="price-per">per night</div>
+          <div class="price-per">${fmtPrice(h.total_price)} total</div>
+          <button class="select-btn">Select</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function buildPackage() {
+    if (!selectedFlight || !selectedHotel) return null;
+    const subtotal = selectedFlight.price + selectedHotel.total_price;
+    const discountRate = subtotal >= 3000 ? 0.30 : (subtotal > 2000 ? 0.20 : 0.10);
+    const discount = Math.round(subtotal * discountRate);
+    return {
+      flight: selectedFlight,
+      hotel: selectedHotel,
+      subtotal,
+      discountRate,
+      discount,
+      total: subtotal - discount,
+      origin: _origin,
+      destination: _dest,
+      checkIn: document.getElementById('check-in-date').value,
+      checkOut: document.getElementById('check-out-date').value,
+      guests: parseInt(document.getElementById('hotel-guests').value) || 1,
+      rooms: parseInt(document.getElementById('hotel-rooms').value) || 1,
+    };
+  }
+
+  function renderPackage() {
+    const container = document.getElementById('package-container');
+    selectedPackage = buildPackage();
+
+    if (!selectedPackage) {
+      document.getElementById('package-results-count').textContent = 'Build a package';
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="big-icon">🏷️</div>
+          <h3>No package yet</h3>
+          <p>Select a flight and a hotel to unlock a 10% package discount.</p>
+        </div>
+      `;
+      return;
+    }
+
+    const p = selectedPackage;
+    document.getElementById('package-results-count').textContent = `Package for ${p.origin} → ${p.destination}`;
+    container.innerHTML = `
+      <div class="package-card">
+        <div class="package-top">
+          <div>
+            <div class="package-title">${p.destination} flight + hotel package</div>
+            <div class="package-subtitle">${p.checkIn} to ${p.checkOut} · ${p.guests} guest${p.guests === 1 ? '' : 's'} · ${p.rooms} room${p.rooms === 1 ? '' : 's'}</div>
+          </div>
+          <div class="discount-badge">${Math.round(p.discountRate * 100)}% package discount</div>
+        </div>
+
+        <div class="itinerary-grid">
+          <div class="itinerary-item">
+            <div class="itinerary-label">Flight</div>
+            <div class="itinerary-main">${p.flight.airline.name} ${p.flight.flight_number}</div>
+            <div class="itinerary-detail">${p.origin} → ${p.destination} · ${p.flight.departure} to ${p.flight.arrival}</div>
+            <div class="itinerary-detail">${p.flight.duration} · ${p.flight.stops_label}</div>
+          </div>
+          <div class="itinerary-item">
+            <div class="itinerary-label">Hotel</div>
+            <div class="itinerary-main">${p.hotel.name}</div>
+            <div class="itinerary-detail">${p.hotel.neighborhood}, ${p.hotel.city}</div>
+            <div class="itinerary-detail">${p.hotel.nights} night${p.hotel.nights === 1 ? '' : 's'} · ${p.hotel.rating.toFixed(1)} rating · ${p.hotel.stars} stars</div>
+          </div>
+        </div>
+
+        <div class="package-pricing">
+          <div class="price-line">Flight<strong>${fmtPrice(p.flight.price)}</strong></div>
+          <div class="price-line">Hotel<strong>${fmtPrice(p.hotel.total_price)}</strong></div>
+          <div class="price-line">Discount<strong>-${fmtPrice(p.discount)}</strong></div>
+          <div class="package-total">
+            <span>You save ${fmtPrice(p.discount)}</span>
+            <strong>${fmtPrice(p.total)}</strong>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderFlights() {
+    const container = document.getElementById('flights-container');
+    const sorted = getSorted();
+    container.innerHTML = sorted.map(f => `
+      <div class="flight-card" onclick="selectFlight(${f.id})">
+        ${f.badges.length ? `<div class="badges" style="position:absolute;top:10px;right:16px">${f.badges.map(b => `<span class="badge ${b}">${b}</span>`).join('')}</div>` : ''}
+        <div class="airline-logo" style="background:${f.airline.color}">${f.airline.code}</div>
+        <div class="flight-info">
+          <div class="flight-main">
+            <div class="times">
+              <div class="time-block">
+                <div class="time">${f.departure}</div>
+                <div class="time-code">${getOrigin()}</div>
+              </div>
+              <div class="time-arrow">
+                <div class="duration-label">${f.duration}</div>
+                <div class="arrow-line"></div>
+              </div>
+              <div class="time-block">
+                <div class="time">${f.arrival}</div>
+                <div class="time-code">${getDest()}</div>
+              </div>
+            </div>
+          </div>
+          <div class="flight-meta">
+            <span class="flight-number">${f.airline.name} · ${f.flight_number}</span>
+            <span class="stops-badge ${f.stops_class}">${f.stops_label}</span>
+            ${f.layover ? `<span class="layover-info">via ${f.layover}</span>` : ''}
+            <span class="co2">🌿 ${f.co2} kg CO₂</span>
+          </div>
+        </div>
+        <div class="price-block">
+          <div class="price-amount">${fmtPrice(f.price)}</div>
+          <div class="price-per">${getPax() > 1 ? fmtPrice(f.price_per_person) + '/person' : 'total'}</div>
+          <button class="select-btn">Select</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  let _origin = '{{ default_airport }}', _dest = 'LAX', _pax = 1;
+  function getOrigin() { return _origin; }
+  function getDest() { return _dest; }
+  function getPax() { return _pax; }
+
+  async function doSearch() {
+    const origin = document.getElementById('origin').value;
+    const dest = document.getElementById('destination').value;
+    const dep = document.getElementById('departure-date').value;
+    const ret = tripType === 'round' ? document.getElementById('return-date').value : '';
+    const pax = parseInt(document.getElementById('passengers').value) || 1;
+    const cabin = document.getElementById('cabin-select').value;
+
+    _origin = origin; _dest = dest; _pax = pax;
+
+    if (!dep) { alert('Please select a departure date.'); return; }
+
+    document.getElementById('empty-state').style.display = 'none';
+    document.getElementById('results-wrapper').style.display = 'none';
+    document.getElementById('loading-state').style.display = 'block';
+    document.getElementById('error-container').innerHTML = '';
+
+    const params = new URLSearchParams({ origin, destination: dest, departure_date: dep, passengers: pax, cabin });
+    if (ret) params.set('return_date', ret);
+
+    try {
+      const res = await fetch('/search?' + params);
+      const data = await res.json();
+
+      document.getElementById('loading-state').style.display = 'none';
+      document.getElementById('results-wrapper').style.display = 'block';
+      document.getElementById('empty-state').style.display = 'none';
+
+      if (data.error) {
+        document.getElementById('error-container').innerHTML = `<div class="error-msg">⚠️ ${data.error}</div>`;
+        document.getElementById('flights-container').innerHTML = '';
+        document.getElementById('results-count').textContent = '';
+        document.getElementById('price-insight').style.display = 'none';
+        return;
+      }
+
+      allFlights = data.flights;
+
+      const prices = allFlights.map(f => f.price);
+      const minP = Math.min(...prices), maxP = Math.max(...prices);
+      document.getElementById('results-count').textContent = `${data.count} results for ${origin} → ${dest}`;
+
+      const insightEl = document.getElementById('price-insight');
+      document.getElementById('insight-text').innerHTML =
+        `Prices range from <strong>${fmtPrice(minP)}</strong> to <strong>${fmtPrice(maxP)}</strong>. ` +
+        `Nonstop flights start at <strong>${fmtPrice(Math.min(...allFlights.filter(f=>f.stops===0).map(f=>f.price)))}</strong>.`;
+      insightEl.style.display = 'flex';
+
+      sortFlights(currentSort);
+
+    } catch (err) {
+      document.getElementById('loading-state').style.display = 'none';
+      document.getElementById('results-wrapper').style.display = 'block';
+      document.getElementById('error-container').innerHTML = `<div class="error-msg">⚠️ Could not connect to server. Is the app running?</div>`;
+    }
+  }
+
+  function selectFlight(id) {
+    const f = allFlights.find(x => x.id === id);
+    if (!f) return;
+    selectedFlight = f;
+    const destinationCity = hotelCityByAirport[_dest] || '{{ default_city }}';
+    const shouldSearchHotels = confirm(
+      `Selected ${f.airline.name} flight ${f.flight_number}\n` +
+      `${f.departure} → ${f.arrival}  (${f.duration})\n` +
+      `${f.stops_label}\nPrice: ${fmtPrice(f.price)}\n\n` +
+      `Search hotels in ${destinationCity} for your stay?`
+    );
+    if (shouldSearchHotels) searchHotelsForSelectedFlight(destinationCity);
+  }
+
+  function searchHotelsForSelectedFlight(destinationCity) {
+    const hotelCity = document.getElementById('hotel-city');
+    const dep = document.getElementById('departure-date').value;
+    const ret = tripType === 'round' ? document.getElementById('return-date').value : '';
+    const pax = parseInt(document.getElementById('passengers').value) || 1;
+
+    if ([...hotelCity.options].some(option => option.value === destinationCity)) {
+      hotelCity.value = destinationCity;
+    }
+
+    document.getElementById('check-in-date').value = dep;
+    document.getElementById('hotel-guests').value = Math.min(9, Math.max(1, pax));
+    document.getElementById('hotel-rooms').value = Math.max(1, Math.ceil(pax / 2));
+
+    if (ret && ret > dep) {
+      document.getElementById('check-out-date').value = ret;
+    } else {
+      const next = new Date(dep);
+      next.setDate(next.getDate() + 1);
+      document.getElementById('check-out-date').value = next.toISOString().split('T')[0];
+    }
+
+    onCheckInDateChange();
+    setMode('hotels');
+    doHotelSearch();
+  }
+
+  async function doHotelSearch() {
+    const city = document.getElementById('hotel-city').value;
+    const checkIn = document.getElementById('check-in-date').value;
+    const checkOut = document.getElementById('check-out-date').value;
+    const guests = parseInt(document.getElementById('hotel-guests').value) || 1;
+    const rooms = parseInt(document.getElementById('hotel-rooms').value) || 1;
+    const hotelClass = document.getElementById('hotel-class-select').value;
+
+    if (!checkIn || !checkOut) { alert('Please select check-in and check-out dates.'); return; }
+    if (checkOut <= checkIn) { alert('Check-out date must be after check-in date.'); return; }
+
+    document.getElementById('empty-state').style.display = 'none';
+    document.getElementById('hotel-results-wrapper').style.display = 'none';
+    document.getElementById('loading-state').style.display = 'block';
+    document.getElementById('hotel-error-container').innerHTML = '';
+
+    const params = new URLSearchParams({
+      city,
+      check_in: checkIn,
+      check_out: checkOut,
+      guests,
+      rooms,
+      hotel_class: hotelClass
+    });
+
+    try {
+      const res = await fetch('/hotels/search?' + params);
+      const data = await res.json();
+
+      document.getElementById('loading-state').style.display = 'none';
+      document.getElementById('hotel-results-wrapper').style.display = 'block';
+
+      if (data.error) {
+        document.getElementById('hotel-error-container').innerHTML = `<div class="error-msg">⚠️ ${data.error}</div>`;
+        document.getElementById('hotels-container').innerHTML = '';
+        document.getElementById('hotel-results-count').textContent = '';
+        document.getElementById('hotel-price-insight').style.display = 'none';
+        return;
+      }
+
+      allHotels = data.hotels;
+      const prices = allHotels.map(h => h.nightly_rate);
+      const minP = Math.min(...prices), maxP = Math.max(...prices);
+      document.getElementById('hotel-results-count').textContent = `${data.count} hotels in ${city}`;
+
+      document.getElementById('hotel-insight-text').innerHTML =
+        `Nightly rates range from <strong>${fmtPrice(minP)}</strong> to <strong>${fmtPrice(maxP)}</strong>. ` +
+        `Your stay starts at <strong>${fmtPrice(Math.min(...allHotels.map(h => h.total_price)))}</strong> total.`;
+      document.getElementById('hotel-price-insight').style.display = 'flex';
+
+      sortHotels(currentHotelSort);
+    } catch (err) {
+      document.getElementById('loading-state').style.display = 'none';
+      document.getElementById('hotel-results-wrapper').style.display = 'block';
+      document.getElementById('hotel-error-container').innerHTML = `<div class="error-msg">⚠️ Could not connect to server. Is the app running?</div>`;
+    }
+  }
+
+  function selectHotel(id) {
+    const h = allHotels.find(x => x.id === id);
+    if (!h) return;
+    selectedHotel = h;
+    selectedPackage = buildPackage();
+    if (selectedPackage) {
+      alert(
+        `Package created\n${selectedFlight.airline.name} ${selectedFlight.flight_number} + ${h.name}\n` +
+        `${Math.round(selectedPackage.discountRate * 100)}% discount: ${fmtPrice(selectedPackage.discount)}\n` +
+        `Package total: ${fmtPrice(selectedPackage.total)}`
+      );
+      setMode('packages');
+      return;
+    }
+
+    alert(`Selected ${h.name}\n${h.neighborhood}, ${h.city}\n${h.rating.toFixed(1)} rating · ${h.stars} stars\n${fmtPrice(h.nightly_rate)} per night\n${fmtPrice(h.total_price)} total`);
+  }
+</script>
+</body>
+</html>
